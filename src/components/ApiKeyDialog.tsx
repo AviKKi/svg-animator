@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Key } from 'lucide-react';
+import { Key, Settings } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -15,26 +15,35 @@ import { Label } from '@/components/ui/label';
 interface ApiKeyDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (apiKey: string) => void;
+  apiKey: string;
+  modelId: string;
+  maxPrice: number;
+  onSave: (settings: { apiKey: string; modelId: string; maxPrice: number }) => void;
 }
 
-export function ApiKeyDialog({
+export function SettingsDialog({
   open,
   onOpenChange,
-  onSubmit,
+  apiKey,
+  modelId,
+  maxPrice,
+  onSave,
 }: ApiKeyDialogProps) {
-  const [apiKey, setApiKey] = useState('');
+  const [localApiKey, setLocalApiKey] = useState(apiKey);
+  const [localModelId, setLocalModelId] = useState(modelId);
+  const [localMaxPrice, setLocalMaxPrice] = useState(String(maxPrice));
 
   const handleSubmit = () => {
-    if (apiKey.trim()) {
-      onSubmit(apiKey.trim());
-      setApiKey('');
-    }
+    const price = parseFloat(localMaxPrice) || 0;
+    onSave({ apiKey: localApiKey.trim(), modelId: localModelId.trim(), maxPrice: price });
+    onOpenChange(false);
   };
 
   const handleOpenChange = (newOpen: boolean) => {
     if (!newOpen) {
-      setApiKey('');
+      setLocalApiKey(apiKey);
+      setLocalModelId(modelId);
+      setLocalMaxPrice(String(maxPrice));
     }
     onOpenChange(newOpen);
   };
@@ -44,11 +53,11 @@ export function ApiKeyDialog({
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Key className="h-5 w-5" />
-            OpenRouter API Key
+            <Settings className="h-5 w-5" />
+            AI Settings
           </DialogTitle>
           <DialogDescription>
-            Enter your OpenRouter API key to enable AI-powered SVG animations.
+            Configure your API key, model selection, and pricing limits.
           </DialogDescription>
         </DialogHeader>
 
@@ -59,13 +68,33 @@ export function ApiKeyDialog({
               id="api-key"
               type="password"
               placeholder="Enter your OpenRouter API key"
-              value={apiKey}
-              onChange={e => setApiKey(e.target.value)}
+              value={localApiKey}
+              onChange={e => setLocalApiKey(e.target.value)}
               onKeyDown={e => {
                 if (e.key === 'Enter') {
                   handleSubmit();
                 }
               }}
+            />
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="model-id">Model ID</Label>
+            <Input
+              id="model-id"
+              placeholder="qwen/qwen3-coder:nitro"
+              value={localModelId}
+              onChange={e => setLocalModelId(e.target.value)}
+            />
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="max-price">Max Price ($/M tokens)</Label>
+            <Input
+              id="max-price"
+              type="number"
+              step="0.1"
+              placeholder="4"
+              value={localMaxPrice}
+              onChange={e => setLocalMaxPrice(e.target.value)}
             />
           </div>
         </div>
@@ -74,8 +103,8 @@ export function ApiKeyDialog({
           <Button variant="outline" onClick={() => handleOpenChange(false)}>
             Cancel
           </Button>
-          <Button onClick={handleSubmit} disabled={!apiKey.trim()}>
-            Save API Key
+          <Button onClick={handleSubmit} disabled={!localApiKey.trim() || !localModelId.trim()}>
+            Save Settings
           </Button>
         </DialogFooter>
       </DialogContent>
